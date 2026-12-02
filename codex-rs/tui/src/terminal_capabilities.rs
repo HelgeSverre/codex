@@ -152,7 +152,25 @@ pub(crate) fn should_probe_inline_screen() -> bool {
 #[cfg(unix)]
 pub(crate) fn should_probe_kitty_graphics() -> bool {
     let info = terminal_info();
-    info.multiplexer.is_none() && info.term_program.as_deref() == Some("herdr")
+    let term = std::env::var("TERM").ok();
+    !screen_active()
+        && kitty_graphics_probe_supported(
+            &info,
+            term.as_deref(),
+            images::detect_pet_image_support(),
+        )
+}
+
+#[cfg(unix)]
+fn kitty_graphics_probe_supported(
+    terminal: &TerminalInfo,
+    term: Option<&str>,
+    detected: images::PetImageSupport,
+) -> bool {
+    is_direct_terminal(terminal, term)
+        && terminal.name == TerminalName::Unknown
+        && detected
+            == images::PetImageSupport::Unsupported(images::PetImageUnsupportedReason::Terminal)
 }
 
 pub(crate) fn needs_session_polling(info: &TerminalInfo) -> bool {
